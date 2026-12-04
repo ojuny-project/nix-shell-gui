@@ -218,31 +218,54 @@
           '';
         };
 
-        checks.default =
-          pkgs.runCommand "nix-shell-gui-tests"
-            {
-              nativeBuildInputs = [
-                python
-                python.pkgs.pytest
-                pkgs.xvfb-run
-                pkgs.xauth
-              ];
-            }
-            ''
-              export PYTHONPATH="${nix-shell-gui}/${python.sitePackages}:${python.pkgs.pygobject3}/${python.sitePackages}"
-              export GI_TYPELIB_PATH="${gtkTypelibPath}"
-              export LD_LIBRARY_PATH="${gtkLibraryPath}"
-              export GSETTINGS_SCHEMA_DIR="${gsettingsSchemaDir}"
-              export GSETTINGS_BACKEND=memory
-              cp -r ${./.}/tests tests
-              cd tests
-              xvfb-run -a pytest -q
-              mkdir -p $out
+        checks = {
+          default =
+            pkgs.runCommand "nix-shell-gui-tests"
+              {
+                nativeBuildInputs = [
+                  python
+                  python.pkgs.pytest
+                  pkgs.xvfb-run
+                  pkgs.xauth
+                ];
+              }
+              ''
+                export PYTHONPATH="${nix-shell-gui}/${python.sitePackages}:${python.pkgs.pygobject3}/${python.sitePackages}"
+                export GI_TYPELIB_PATH="${gtkTypelibPath}"
+                export LD_LIBRARY_PATH="${gtkLibraryPath}"
+                export GSETTINGS_SCHEMA_DIR="${gsettingsSchemaDir}"
+                export GSETTINGS_BACKEND=memory
+                cp -r ${./.}/. .
+                chmod -R u+w .
+                xvfb-run -a pytest -q
+                mkdir -p $out
+              '';
+
+          hydra-jobs =
+            assert builtins.attrNames self.hydraJobs == [ "x86_64-linux" ];
+            assert self.hydraJobs.x86_64-linux ? full;
+            pkgs.runCommand "check-hydra-jobs" { } ''
+              touch $out
             '';
+        }
+        // import ./tests/light-nix/checks.nix {
+          inherit pkgs binaryInfo;
+          lib = pkgs.lib;
+          inherit self;
+          source = ./.;
+        }
+        // import ./tests/heavy-nix/checks.nix {
+          inherit self pkgs;
+        };
       }
     )
     // {
-      hydraJobs = self.checks;
+      hydraJobs = {
+        x86_64-linux = {
+          full = self.packages.x86_64-linux.default;
+          checks = self.checks.x86_64-linux;
+        };
+      };
       lib.mkBinary = mkBinary;
       nixosModules.default = nixosModule;
     };
