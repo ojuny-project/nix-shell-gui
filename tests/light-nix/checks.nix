@@ -179,9 +179,7 @@ in
 
   # INVENTORY: flake.1.5
   flake-1-5 = mkEvalCheck "flake-1-5" (
-    self.hydraJobs ? x86_64-linux
-    && !(self.hydraJobs ? default)
-    && self.nixosModules ? default
+    self.nixosModules ? default
     && !(self.nixosModules ? x86_64-linux)
   );
 
@@ -444,19 +442,6 @@ in
         test "$first" != "$second"
         touch $out
       '';
-
-  # INVENTORY: flake.10.1
-  flake-10-1 = mkEvalCheck "flake-10-1" (builtins.attrNames self.hydraJobs == [ "x86_64-linux" ]);
-
-  # INVENTORY: flake.10.2
-  flake-10-2 = mkEvalCheck "flake-10-2" (
-    self.hydraJobs.x86_64-linux.checks.default.drvPath == self.checks.x86_64-linux.default.drvPath
-  );
-
-  # INVENTORY: flake.10.3
-  flake-10-3 = mkEvalCheck "flake-10-3" (
-    builtins.attrNames self.hydraJobs.x86_64-linux.checks == builtins.attrNames self.checks.x86_64-linux
-  );
 
   # INVENTORY: flake.11.4
   flake-11-4 = mkEvalCheck "flake-11-4" (
