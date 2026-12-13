@@ -54,6 +54,15 @@ stdenv.mkDerivation {
           "$out/libexec/${name}/dat/nix/store/"*-startup | head -n1
       )"
     fi
+    if [ -z "$app_path" ]; then
+      app_root="$out/libexec/${name}/dat"
+      for candidate in "$app_root/nix/store/"*; do
+        if [ -x "$candidate/bin/${program}" ]; then
+          app_path="''${candidate#"$app_root"}"
+          break
+        fi
+      done
+    fi
     [ -n "$app_path" ] || {
       echo "binary: could not find the bundled application path" >&2
       exit 1
