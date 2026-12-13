@@ -45,9 +45,15 @@ stdenv.mkDerivation {
     )
 
     app_path="$(
-      sed -n 's|.* \(/nix/store/[^ ]*\)/bin/[^ ]*.*|\1|p' \
+      sed -n 's|.* -- \(\.\.\?\)\?\(/nix/store/[^ ]*\)/bin/[^ ]*.*|\2|p' \
         "$out/libexec/${name}/dat/nix/store/"*-startup | head -n1
     )"
+    if [ -z "$app_path" ]; then
+      app_path="$(
+        sed -n 's|.* \(/nix/store/[^ ]*\)/bin/[^ ]*.*|\1|p' \
+          "$out/libexec/${name}/dat/nix/store/"*-startup | head -n1
+      )"
+    fi
     [ -n "$app_path" ] || {
       echo "binary: could not find the bundled application path" >&2
       exit 1

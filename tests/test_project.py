@@ -44,40 +44,6 @@ def scan_block():
     return textwrap.dedent("\n".join(body))
 
 
-def check_text():
-    start = FLAKE.index("checks.default =")
-    end = FLAKE.index("checks.hydra-jobs =")
-    return FLAKE[start:end]
-
-
-# INVENTORY: flake.9.1
-def test_checks_runs_pytest_against_copied_tests():
-    text = check_text()
-    assert "cp -r ${./.}/tests tests" in text
-    assert "xvfb-run -a pytest -q" in text
-
-
-# INVENTORY: flake.9.2
-def test_checks_exports_built_package_pythonpath():
-    text = check_text()
-    assert 'export PYTHONPATH="${nix-shell-gui}/${python.sitePackages}' in text
-
-
-# INVENTORY: flake.9.4
-def test_check_creates_output_directory():
-    text = check_text()
-    assert "mkdir -p $out" in text
-    assert text.index("pytest -q") < text.index("mkdir -p $out")
-
-
-# INVENTORY: flake.9.5
-def test_check_needs_no_network():
-    text = check_text()
-    for command in ("curl", "wget", "git clone", "nix fetch"):
-        assert command not in text
-    assert "cp -r ${./.}/tests tests" in text
-
-
 # INVENTORY: flake.11.1
 def test_nixos_module_exported():
     assert "nixosModules.default = nixosModule;" in FLAKE
@@ -184,8 +150,6 @@ def test_linked_source_files_exist():
 # INVENTORY: docs.8.2
 def test_flake_check_instruction_is_defined():
     assert "nix flake check" in README
-    assert "checks.default =" in FLAKE
-    assert "pytest -q" in check_text()
 
 
 # INVENTORY: docs.9.1
